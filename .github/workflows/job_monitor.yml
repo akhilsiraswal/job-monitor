@@ -42,7 +42,7 @@ on:
   schedule:
     # Public repo: every 15 min is free. Private repo: use "*/30" or hourly,
     # otherwise you will exceed the 2,000 free minutes/month.
-    - cron: "*/15 * * * *"
+    - cron: "*/25 * * * *"
   workflow_dispatch:
 
 permissions:
