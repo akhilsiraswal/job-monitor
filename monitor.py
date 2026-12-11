@@ -20,7 +20,6 @@ FAIL_ALERT_AFTER = 3         # Telegram alert when a source fails this many runs
 PRUNE_AFTER_DAYS = 45        # forget job IDs not seen in any successful fetch for this long
 WORKDAY_MAX_JOBS = 200       # max postings read per Workday company (20 per page)
 WORKDAY_PER_RUN = 6          # Workday companies fetched per run (oldest first, round-robin). Workday
-                             # rate-limits GitHub's shared IPs, so we spread the load across runs.
 WORKDAY_DELAY = 2.5          # seconds between Workday requests
 BACKFILL_EXISTING = True     # True: alert for matching roles that ALREADY exist when a company is
                              # first seen. False: silently record them, alert only on new postings.
