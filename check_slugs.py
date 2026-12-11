@@ -85,6 +85,52 @@ CURRENT = [
     ("smartrecruiters", "Skechers"),
     ("smartrecruiters", "ServiceNow"),
 
+    # Greenhouse (Top-paying Big Tech, AI labs & remote-first SaaS)
+("greenhouse", "anthropic"),
+("greenhouse", "stripe"),
+("greenhouse", "databricks"),
+("greenhouse", "airbnb"),
+("greenhouse", "coinbase"),
+("greenhouse", "figma"),
+("greenhouse", "datadog"),
+("greenhouse", "cloudflare"),
+("greenhouse", "vercel"),
+("greenhouse", "gitlab"),
+("greenhouse", "dropbox"),
+("greenhouse", "doordash"),
+("greenhouse", "rippling"),
+("greenhouse", "rubrik"),
+("greenhouse", "confluent"),
+("greenhouse", "mongodb"),
+("greenhouse", "elastic"),
+("greenhouse", "scaleai"),
+("greenhouse", "cockroachlabs"),
+("greenhouse", "brex"),
+("greenhouse", "affirm"),
+("greenhouse", "retool"),
+("greenhouse", "pinterest"),
+("greenhouse", "twilio"),
+
+# Ashby (High-paying AI startups & remote-first dev tools)
+("ashby", "openai"),
+("ashby", "perplexity"),
+("ashby", "cohere"),
+("ashby", "elevenlabs"),
+("ashby", "supabase"),
+("ashby", "linear"),
+("ashby", "ramp"),
+("ashby", "deel"),
+("ashby", "notion"),
+("ashby", "snowflake"),
+("ashby", "replit"),
+("ashby", "harvey"),
+
+# Lever (High-paying global & India product teams)
+("lever", "palantir"),
+("lever", "plaid"),
+("lever", "spotify"),
+("lever", "cred"),
+
 
 
 
@@ -109,6 +155,13 @@ CURRENT_WORKDAY = [
     ("Accenture", "accenture.wd103.myworkdayjobs.com", "accenture", "AccentureCareers"),
     ("Visa", "visa.wd5.myworkdayjobs.com", "visa", "Visa"),
     ("Morgan Stanley", "ms.wd5.myworkdayjobs.com", "ms", "private"),
+
+
+# Workday (Top-paying large tech)
+    ("NVIDIA", "nvidia.wd5.myworkdayjobs.com", "nvidia", "NVIDIAExternalCareerSite"),
+    ("Salesforce", "salesforce.wd12.myworkdayjobs.com", "salesforce", "External_Career_Site"),
+    ("Adobe", "adobe.wd5.myworkdayjobs.com", "adobe", "external_experienced"),
+    ("PayPal", "paypal.wd1.myworkdayjobs.com", "paypal", "jobs"),
 
 ]
 
