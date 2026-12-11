@@ -5,12 +5,17 @@ import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
-from dotenv import load_dotenv
+
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-load_dotenv()  # load TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID from .env
+try:  # optional: lets you keep the two Telegram values in a local .env file
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:  # e.g. GitHub Actions, where only `requests` is installed
+    pass
+
 TELEGRAM_BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"].strip().strip("\"'")
 TELEGRAM_CHAT_ID = os.environ["TELEGRAM_CHAT_ID"].strip().strip("\"'")
 STATE_FILE = "seen_jobs.json"
@@ -19,7 +24,10 @@ MAX_RETRIES = 3              # give up on a job whose description keeps failing 
 FAIL_ALERT_AFTER = 3         # Telegram alert when a source fails this many runs in a row
 PRUNE_AFTER_DAYS = 45        # forget job IDs not seen in any successful fetch for this long
 WORKDAY_MAX_JOBS = 200       # max postings read per Workday company (20 per page)
+RUN_BUDGET_SECONDS = 420     # after this, no new job-description downloads (rest wait for next run)
+WORKDAY_BUDGET_SECONDS = 150 # max time spent listing Workday companies per run
 WORKDAY_PER_RUN = 6          # Workday companies fetched per run (oldest first, round-robin). Workday
+                             # rate-limits GitHub's shared IPs, so we spread the load across runs.
 WORKDAY_DELAY = 2.5          # seconds between Workday requests
 BACKFILL_EXISTING = True     # True: alert for matching roles that ALREADY exist when a company is
                              # first seen. False: silently record them, alert only on new postings.
@@ -375,17 +383,18 @@ def fetch_workday(name, host, tenant, site):
     out, offset, total = [], 0, None
     while offset < WORKDAY_MAX_JOBS:
         r = None
-        for attempt in range(3):
+        for attempt in range(2):
             time.sleep(WORKDAY_DELAY)  # be gentle: Workday rate-limits shared GitHub IPs
             r = wd_session.post(url, json={"appliedFacets": {}, "limit": 20, "offset": offset,
                                            "searchText": "India"}, timeout=25)
             if r.status_code != 429:
                 break
-            try:
-                wait = int(r.headers.get("Retry-After", ""))
-            except ValueError:
-                wait = 20 * (attempt + 1)
-            time.sleep(min(wait, 60))
+            if attempt == 0:  # one bounded wait, then try once more
+                try:
+                    wait = int(r.headers.get("Retry-After", ""))
+                except ValueError:
+                    wait = 20
+                time.sleep(min(wait, 30))
         if r.status_code == 429:
             if out:  # keep what we already read; the rest is picked up on a later run
                 break
@@ -521,7 +530,24 @@ def run_source(src: dict):
         return src, None, e
 
 
+def run_workday_batch(batch: list, deadline: float) -> list:
+    """Workday companies one after another. Stops early if we run out of time or Workday
+    starts rate-limiting this IP (the other companies would just be rate-limited too)."""
+    results = []
+    for src in batch:
+        if time.monotonic() > deadline:
+            print("::notice::Workday time budget used up, remaining companies wait for next run")
+            break
+        res = run_source(src)
+        results.append(res)
+        if isinstance(res[2], RateLimited):
+            print("::notice::Workday is rate-limiting this IP, skipping the rest this run")
+            break
+    return results
+
+
 def main():
+    start = time.monotonic()
     today = date.today()
     today_s = today.isoformat()
     state = load_state(today)
@@ -537,7 +563,7 @@ def main():
     others = [s for s in sources if not s["label"].startswith("wd2/")]
     wd_batch = sorted(wd_all, key=lambda s: last_fetched.get(s["label"], ""))[:WORKDAY_PER_RUN]
     with ThreadPoolExecutor(max_workers=7) as ex:
-        wd_future = ex.submit(lambda: [run_source(s) for s in wd_batch])
+        wd_future = ex.submit(run_workday_batch, wd_batch, start + WORKDAY_BUDGET_SECONDS)
         results = list(ex.map(run_source, others))
         results += wd_future.result()
 
@@ -586,6 +612,8 @@ def main():
             if "desc" not in j:  # this job needs a description download
                 if desc_fetches >= MAX_DESC_FETCHES_PER_RUN:
                     continue
+                if time.monotonic() - start > RUN_BUDGET_SECONDS:
+                    continue  # out of time: leave unseen, picked up next run
                 desc_fetches += 1
             status, exp = check_experience(j)
             if status == "skip":
